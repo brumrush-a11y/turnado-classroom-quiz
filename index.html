@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="theme-color" content="#172554">
+  <meta name="description" content="Turnado classroom quiz and answer-card scanner">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Turnado">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/turnado-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/turnado-192.png">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172554">
+<title>Classroom Quiz – ArUco scanner prototype</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172033;background:#f4f6fa}
+*{box-sizing:border-box}body{margin:0}header{background:#172554;color:#fff;padding:10px max(12px,calc((100% - 1050px)/2))}.app-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.app-topbar h1{font-size:1.12rem;margin:0}.app-topbar #headerHomeButton{flex:0 0 auto;min-width:82px}
+header h1{font-size:1.12rem;margin:0}header p{display:none}
+main{max-width:1050px;margin:10px auto;padding:0 10px 24px}.panel{background:#fff;border:1px solid #dfe5ef;border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px #1725540a}
+h2{font-size:1.08rem;margin:0 0 12px}.muted{color:#64748b;font-size:.9rem}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.button{border:0;border-radius:9px;padding:10px 14px;font-weight:650;font-size:.92rem;cursor:pointer;background:#1d4ed8;color:#fff}
+button.secondary,.button.secondary{background:#e8eefb;color:#17336d}button.danger{background:#fee2e2;color:#991b1b}button:disabled{opacity:.45;cursor:not--allowed}
+textarea,input,select{font:inherit;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#fff;color:#172033;width:100%}
+textarea{min-height:155px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.84rem}
+label{display:block;font-weight:650;font-size:.88rem;margin:0 0 5px}.field{min-width:0;flex:1}
+.import-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+.notice{padding:10px 12px;border-radius:9px;background:#eff6ff;color:#1e40af;font-size:.88rem;margin-top:10px}
+.error{background:#fff1f2;color:#9f1239}.success{background:#ecfdf5;color:#065f46}
+.question{border:1px solid #dbe2ed;border-radius:12px;padding:15px;margin-top:12px}
+.live-question h3{font-size:1.05rem;line-height:1.25;margin:5px 0 8px!important}
+.live-options{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.live-option{display:flex;gap:7px;align-items:flex-start;padding:7px 9px;border:1px solid #dbe2ed;border-radius:8px;background:#f8fafc;line-height:1.2;font-size:.9rem}
+.live-option strong{color:#1d4ed8;min-width:18px}
+#playPanel.delivery-mode{border-color:#bfdbfe;box-shadow:0 3px 14px #1d4ed80d;padding:10px;margin-bottom:8px}
+#playPanel.delivery-mode>h2,#playPanel.delivery-mode #playInstructions,
+#playPanel.delivery-mode #playStatus,
+#playPanel.delivery-mode>.notice:not(#finalResults){display:none!important}
+#playPanel.delivery-mode .delivery-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:stretch}#playPanel.delivery-mode .delivery-toolbar button{width:100%;min-width:0;white-space:nowrap}#playPanel.delivery-mode .row{gap:7px}
+#playPanel.delivery-mode .row button{padding:8px 11px;font-size:.85rem}
+#playPanel.delivery-mode #playQuestion{margin-top:0;padding:10px}
+#playPanel.delivery-mode .camera-wrap{margin:8px auto 0;max-width:100%;width:100%;border-radius:9px}
+#playPanel.delivery-mode #video{width:100%;height:31vh;max-height:300px;min-height:180px;object-fit:contain}
+#playPanel.delivery-mode #scanResult{font-size:1rem;margin:7px 0 0;text-align:center;min-height:1.4em}
+#playPanel.delivery-mode #confirmScan,#playPanel.delivery-mode #rescan{min-width:120px}
+#playPanel.delivery-mode #scoreboardTitle,#playPanel.delivery-mode #scoreboard{display:none}
+.delivery-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.delivery-toolbar .spacer{flex:1}
+#scorePopup{position:fixed;inset:0;background:#0f172a88;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px}
+#scorePopup.hidden{display:none!important}
+#scorePopup .popup-card{background:white;border-radius:14px;padding:18px;width:min(420px,100%);max-height:75vh;overflow:auto;box-shadow:0 12px 40px #0004}
+#scorePopup .popup-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#scorePopup h3{margin:0}
+#scorePopupClose{padding:7px 11px}
+#scorePopup .score-grid{margin-top:8px}
+#showScores{background:#e8eefb;color:#17336d}
+@media(max-width:700px){
+ .import-grid{grid-template-columns:1fr}.answers{grid-template-columns:1fr}
+ .panel{padding:12px}
+ #playPanel.delivery-mode{padding:8px}
+ #playPanel.delivery-mode #video{height:30vh;min-height:165px;max-height:270px}
+ .live-options{grid-template-columns:1fr 1fr}
+}
+@media(max-height:700px) and (max-width:700px){
+ #playPanel.delivery-mode #video{height:25vh;min-height:145px}
+ .live-option{font-size:.82rem;padding:5px 7px}
+}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.qnum{font-weight:750;color:#1e40af}.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.answer-line{display:flex;gap:8px;align-items:center}.answer-line input[type=text]{flex:1}
+.correct{outline:2px solid #16a34a;border-color:#16a34a}.answer-tag{font-size:.76rem;color:#15803d;font-weight:700;white-space:nowrap}
+.small{font-size:.8rem}.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.stats{display:flex;gap:16px;flex-wrap:wrap;color:#475569;font-size:.9rem}
+.hidden{display:none!important}
+.camera-wrap{position:relative;background:#0f172a;border-radius:12px;overflow:hidden;max-width:640px;margin-top:12px}
+#video{display:block;width:100%;max-height:58vh;object-fit:contain;background:#0f172a}
+#scanCanvas{display:none}.scan-result{font-size:1.05rem;font-weight:700;margin-top:10px}
+.score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:12px}
+.score{border:1px solid #dbe2ed;border-radius:10px;padding:10px;text-align:center}.score strong{display:block;font-size:1.4rem}
+.final-results{margin-top:16px;padding:16px;border:2px solid #bfdbfe;border-radius:12px;background:#f8fbff}.final-results h3{margin:0 0 8px}.final-winner{font-size:1.15rem;font-weight:800;color:#1e40af;margin:8px 0 14px}.final-score-grid .score{background:#fff}.final-score-grid .top-score{border:2px solid #2563eb;background:#eff6ff}
+footer{max-width:1050px;margin:0 auto;padding:0 16px 30px;color:#64748b;font-size:.8rem}
+@media(max-width:700px){.import-grid{grid-template-columns:1fr}.answers{grid-template-columns:1fr}.panel{padding:14px}}
+
+.hidden{display:none!important}
+.app-home{text-align:center;padding:26px 18px}
+.app-logo{font-size:clamp(2rem,7vw,3rem);font-weight:800;margin:12px 0 30px}
+.home-actions{display:grid;gap:12px;max-width:420px;margin:0 auto}
+.home-actions button{min-height:54px;font-size:1.05rem}
+.home-secondary{margin-top:22px}
+.app-version{margin-top:30px;color:#64748b;font-size:.78rem;font-weight:650;letter-spacing:.04em}
+.options-row{display:flex;justify-content:space-between;align-items:center;padding:16px 4px}
+
+.turnado-dialog{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:18px;background:#0f172a99}
+.turnado-dialog.hidden{display:none!important}
+.turnado-dialog-card{width:min(420px,100%);padding:22px;background:#fff;border:1px solid #dfe5ef;border-radius:16px;box-shadow:0 16px 48px #0004;text-align:center}
+.turnado-dialog-card h2{margin:0 0 9px;color:#172554;font-size:1.2rem}
+.turnado-dialog-card p{margin:0 0 20px;color:#475569;line-height:1.45}
+.turnado-dialog-actions{display:flex;justify-content:center;gap:12px}
+.turnado-dialog-actions button{min-width:110px;min-height:44px}
+
+</style>
+</head>
+<body>
+<header class="app-topbar"><h1>🌀Turnado!🌀</h1><button id="headerHomeButton" class="secondary hidden" type="button">HOME</button></header>
+<main>
+<section class="panel app-home" id="homeScreen">
+  <div class="app-logo">🌀Turnado!🌀</div>
+  <div class="home-actions">
+    <button id="loadQuizButton" type="button">LOAD QUIZ</button>
+    <button class="secondary" id="loadSampleButton" type="button">LOAD SAMPLE</button>
+    <button id="newQuizButton" type="button">NEW QUIZ</button>
+  </div>
+  <div class="home-secondary"><button class="secondary" id="optionsButton" type="button">OPTIONS</button></div>
+  <div class="app-version" aria-label="Application version">Version 0.4</div>
+  <input id="homeFile" type="file" accept=".csv,.json,text/csv,application/json" class="hidden">
+</section>
+<section class="panel hidden" id="optionsSection">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h2>OPTIONS</h2><button class="secondary" id="optionsHomeButton" type="button">HOME</button>
+  </div>
+  <div class="options-row">
+    <strong>Sound effects</strong>
+    <label style="display:flex;align-items:center;gap:8px;margin:0;font-weight:500">
+      <input id="soundToggle" type="checkbox" checked style="width:20px;height:20px"> On
+    </label>
+  </div>
+</section>
+<section class="panel hidden" id="importSection">
+  <div class="row" style="justify-content:space-between;align-items:center"><h2>Import a quiz</h2><button class="secondary home-nav" type="button">HOME</button></div>
+  <p class="muted">Paste a Blooket-style CSV, or choose a CSV file from your device. Any time-limit column is ignored. The import is processed on this device; nothing is uploaded.</p>
+  <div class="import-grid">
+    <div>
+      <label for="csvText">Paste CSV contents</label>
+      <textarea id="csvText" placeholder="Question;Answer 1;Answer 2;Answer 3;Answer 4;Time limit;Correct answer&#10;What is 2 + 2?;3;4;5;6;20;2"></textarea>
+      <div class="row" style="margin-top:9px">
+        <button id="importPaste">Import pasted CSV</button>
+        <button class="secondary" id="sample">Load sample</button>
+        <button class="secondary" id="clearPaste">Clear</button>
+      </div>
+    </div>
+    <div>
+      <label for="csvFile">Or select a CSV file</label>
+      <input id="csvFile" type="file" accept=".csv,text/csv">
+      <div class="notice">Recognises comma, semicolon or tab separators, quoted fields, and common Blooket column arrangements. A header row is optional.</div>
+      <div id="importStatus" class="notice hidden" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel hidden" id="editSection">
+  <div class="row" style="justify-content:space-between">
+    <div><h2 style="margin-bottom:4px">2. Edit your questions</h2><div class="muted">Change wording, answers and correct answers. Changes are saved in this browser.</div></div>
+    <div class="top-actions">
+      <button class="secondary home-nav" type="button">HOME</button>
+      <button class="secondary" id="exportCsv">Export CSV</button>
+    </div>
+  </div>
+  <div class="row" style="margin:12px 0;align-items:center">
+    <input id="quizName" type="text" value="My quiz" placeholder="Quiz title" aria-label="Quiz title" style="flex:1">
+    <button class="secondary" id="savePreset" type="button">SAVE QUIZ</button>
+    <button id="playFromEditor" type="button">PLAY QUIZ</button>
+  </div>
+  <div class="stats" style="margin:12px 0"><span id="questionCount">0 questions</span><span id="savedStatus">Not saved yet</span></div>
+  <div id="questions"></div>
+  <div id="emptyState" class="notice">No questions yet. Import a CSV or add a question manually.</div>
+  <div class="row" style="justify-content:center;margin-top:16px"><button class="secondary" id="addQuestion" type="button">+ Add new question</button></div>
+</section>
+
+<section class="panel hidden" id="playPanel">
+  <h2>Run quiz and scan cards</h2>
+  <p class="muted" id="playInstructions">Start the quiz, then scan one team card at a time. The ArUco marker identifies the team and its rotation indicates the answer. Each team can score once per question.</p>
+  <div class="row delivery-toolbar">
+    <button id="startQuiz">Start quiz</button>
+    <button class="secondary" id="startCamera" disabled>Start camera</button>
+    <button class="secondary" id="nextQuestion" disabled>Next question</button>
+    <button class="secondary" id="showScores" type="button" disabled>Team scores</button>
+    <button class="danger" id="stopCamera" disabled>Stop camera</button>
+    <button class="secondary" id="finishQuiz" disabled>Finish quiz</button>
+  </div>
+  <div id="playStatus" class="notice" role="status">Import a quiz before starting.</div>
+  <div id="playQuestion" class="question hidden"></div>
+  <div class="camera-wrap"><video id="video" playsinline muted></video></div>
+  <canvas id="scanCanvas"></canvas>
+  <div id="scanResult" class="scan-result" aria-live="polite">No card scanned yet.</div>
+  <div class="row" style="margin-top:10px">
+    <button id="confirmScan" disabled>Confirm answer</button>
+    <button id="rescan" class="secondary" disabled>Scan again</button>
+  </div>
+  <h3 id="scoreboardTitle" style="font-size:1rem;margin:18px 0 6px">Team scores</h3>
+  <div id="scoreboard" class="score-grid"></div>
+  <div id="finalResults" class="final-results hidden" aria-live="polite">
+    <h3>Quiz complete</h3>
+    <div id="winnerMessage" class="final-winner"></div>
+    <div id="finalScoreboard" class="score-grid final-score-grid"></div>
+    <div class="row" style="margin-top:14px"><button id="newQuiz" type="button">Back to quiz setup</button></div>
+  </div>
+  <div id="scorePopup" class="hidden" role="dialog" aria-modal="true" aria-labelledby="scorePopupHeading">
+    <div class="popup-card">
+      <div class="popup-head"><h3 id="scorePopupHeading">Team scores</h3><button id="scorePopupClose" class="secondary" type="button">Close</button></div>
+      <div id="scorePopupBoard" class="score-grid"></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel hidden" id="fileSection">
+  <div class="row" style="justify-content:space-between;align-items:center"><h2>Quiz file</h2><button class="secondary home-nav" type="button">HOME</button></div>
+  <div class="row">
+    <button class="secondary" id="downloadJson">Save quiz as JSON</button>
+    <label class="button secondary" for="jsonFile" style="margin:0;cursor:pointer">Open saved quiz</label>
+    <input id="jsonFile" type="file" accept=".json,application/json" class="hidden">
+    <button class="danger" id="resetQuiz">Clear quiz</button>
+  </div>
+  <p class="muted" style="margin-bottom:0">JSON preserves the editable quiz in this prototype. CSV export is provided for spreadsheet workflows.</p>
+</section>
+
+<div id="quizChoiceDialog" class="turnado-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="quizChoiceTitle" aria-describedby="quizChoiceText">
+  <div class="turnado-dialog-card">
+    <h2 id="quizChoiceTitle">Ready to play?</h2>
+    <p id="quizChoiceText">Would you like to edit this quiz first, or play it now?</p>
+    <div class="turnado-dialog-actions">
+      <button class="secondary" id="quizChoiceEdit" type="button">EDIT</button>
+      <button id="quizChoicePlay" type="button">PLAY</button>
+    </div>
+  </div>
+</div>
+
+</main>
+<footer>Experimental ArUco scanner. The detector library is currently loaded from jsDelivr, so an internet connection is needed for this test version. The eventual offline build will bundle the library locally.</footer>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let questions = [];
+let saveTimer;
+
+function parseCSV(text, delimiter) {
+  const rows=[]; let row=[], cell="", quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){
+      if(c==='"' && text[i+1]==='"'){cell+='"';i++}
+      else if(c==='"') quoted=false;
+      else cell+=c;
+    } else {
+      if(c==='"') quoted=true;
+      else if(c===delimiter){row.push(cell);cell=""}
+      else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=""}
+      else if(c!=='\r') cell+=c;
+    }
+  }
+  row.push(cell); if(row.some(v=>v.trim()!=="")) rows.push(row);
+  return rows;
+}
+function detectDelimiter(text){
+  const first=(text.split(/\r?\n/).find(x=>x.trim())||"");
+  const counts=[",",";","\t"].map(d=>({d,n:(first.match(new RegExp(d==="\t"?"\\t":d===","?",":";","g"))||[]).length}));
+  counts.sort((a,b)=>b.n-a.n); return counts[0].n?counts[0].d:",";
+}
+function norm(s){return String(s||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"")}
+function findHeaderIndex(headers, names){return headers.findIndex(h=>names.includes(norm(h)))}
+function convertRows(rows){
+  if(!rows.length) return [];
+  let start=0, map=null;
+  const h=rows[0].map(norm);
+  const qi=findHeaderIndex(h,["question","questiontext","prompt"]);
+  const a1=findHeaderIndex(h,["answer1","option1","choice1"]);
+  const a2=findHeaderIndex(h,["answer2","option2","choice2"]);
+  const a3=findHeaderIndex(h,["answer3","option3","choice3"]);
+  const a4=findHeaderIndex(h,["answer4","option4","choice4"]);
+  const ci=findHeaderIndex(h,["correctanswer","correctanswers","correctanswernumber","correct"]);
+  if(qi>=0 && a1>=0 && a2>=0 && a3>=0 && a4>=0 && ci>=0){
+    start=1; map={q:qi, a:[a1,a2,a3,a4], c:ci};
+  }
+  const out=[];
+  for(let r=start;r<rows.length;r++){
+    const cells=rows[r]; if(!cells.some(x=>String(x).trim())) continue;
+    let q, answers, correct;
+    if(map){
+      q=cells[map.q]; answers=map.a.map(i=>cells[i]??""); correct=cells[map.c];
+    } else {
+      // Supported no-header layouts:
+      // Q, A1, A2, A3, A4, time, correct (legacy/Blooket)
+      // number, Q, A1, A2, A3, A4, time, correct (legacy/Blooket)
+      // Q, A1, A2, A3, A4, correct
+      let offset=0;
+      if(cells.length>=8 && /^\d+$/.test(String(cells[0]).trim())) offset=1;
+      q=cells[offset]; answers=[1,2,3,4].map(i=>cells[offset+i]??"");
+      if(cells.length-offset>=7){correct=cells[offset+6]}
+      else {correct=cells[offset+5]}
+    }
+    const c=String(correct??"").trim();
+    // Blooket's correct-answer field is a 1-based answer number.
+    let correctIndex=Number(c);
+    if(!Number.isInteger(correctIndex)||correctIndex<1||correctIndex>4){
+      const match=answers.findIndex(a=>String(a).trim()===c);
+      correctIndex=match>=0?match+1:1;
+    }
+    const t=Number.parseInt(time,10);
+    if(String(q??"").trim() || answers.some(a=>String(a).trim())){
+      out.push({question:String(q??"").trim(),answers:answers.map(a=>String(a??"").trim()),correct:correctIndex-1});
+    }
+  }
+  return out;
+}
+function normaliseQuestions(list){
+  return list.map(q=>({question:String(q.question??""),answers:Array.isArray(q.answers)?[0,1,2,3].map(i=>String(q.answers[i]??"")):["","","",""],correct:Number.isInteger(Number(q.correct))&&Number(q.correct)>=0&&Number(q.correct)<=3?Number(q.correct):0}));
+}
+function showStatus(message,type="notice"){
+  const el=$("importStatus");el.textContent=message;el.className="notice "+(type==="error"?"error":type==="success"?"success":"");
+}
+function importText(text){
+  try{
+    const rows=parseCSV(text.replace(/^\uFEFF/,""),detectDelimiter(text));
+    const imported=convertRows(rows);
+    if(!imported.length){showStatus("No questions were recognised. Check the CSV columns and try again.","error");return}
+    questions=imported;render();showStatus(`Imported ${imported.length} question${imported.length===1?"":"s"}. You can now edit them below.`,"success");
+    saveLocal();
+  }catch(e){showStatus("The CSV could not be read. Check its formatting and try again.","error")}
+}
+function render(){
+  const root=$("questions");root.innerHTML="";
+  $("emptyState").classList.toggle("hidden",questions.length>0);
+  $("questionCount").textContent=`${questions.length} question${questions.length===1?"":"s"}`;
+  questions.forEach((q,i)=>{
+    const card=document.createElement("div");card.className="question";
+    const head=document.createElement("div");head.className="qhead";
+    const num=document.createElement("span");num.className="qnum";num.textContent=`Question ${i+1}`;
+    const del=document.createElement("button");del.className="danger small";del.textContent="Delete";del.onclick=()=>{questions.splice(i,1);render();saveLocal()};
+    head.append(num,del);card.append(head);
+    const qLabel=document.createElement("label");qLabel.textContent="Question";
+    const qInput=document.createElement("textarea");qInput.style.minHeight="66px";qInput.value=q.question;qInput.oninput=()=>{q.question=qInput.value;saveLocal()};
+    card.append(qLabel,qInput);
+    const ansGrid=document.createElement("div");ansGrid.className="answers";
+    q.answers.forEach((a,j)=>{
+      const wrap=document.createElement("div");const lab=document.createElement("label");lab.textContent=`Answer ${j+1}`;
+      const line=document.createElement("div");line.className="answer-line";
+      const inp=document.createElement("input");inp.type="text";inp.value=a;inp.className=q.correct===j?"correct":"";
+      inp.oninput=()=>{q.answers[j]=inp.value;saveLocal()};
+      const radio=document.createElement("input");radio.type="radio";radio.name=`correct-${i}`;radio.checked=q.correct===j;radio.title="Set as correct answer";radio.style.width="20px";
+      radio.onchange=()=>{q.correct=j;render();saveLocal()};
+      line.append(inp,radio);if(q.correct===j){const tag=document.createElement("span");tag.className="answer-tag";tag.textContent="Correct";line.append(tag)}
+      wrap.append(lab,line);ansGrid.append(wrap);
+    });
+    card.append(ansGrid);
+    const hint=document.createElement("div");hint.className="muted small";hint.style.marginTop="12px";hint.textContent="Select the radio button beside the correct answer.";
+    card.append(hint);root.append(card);
+  });
+}
+function saveLocal(){
+  clearTimeout(saveTimer);$("savedStatus").textContent="Saving…";
+  saveTimer=setTimeout(()=>{try{localStorage.setItem("classroomQuizPrototype",JSON.stringify(questions));$("savedStatus").textContent="Saved on this device"}catch(e){$("savedStatus").textContent="Browser storage unavailable"}},250);
+}
+function download(name,content,type){
+  const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
+}
+$("importPaste").onclick=()=>importText($("csvText").value);
+$("clearPaste").onclick=()=>{$("csvText").value="";$("importStatus").classList.add("hidden")};
+$("sample").onclick=()=>{$("csvText").value="1;What is the capital of France?;London;Paris;Madrid;Rome;20;2\n2;Which word is a verb?;Quickly;Beautiful;Run;Blue;15;3\n3;What is 5 x 6?;11;25;30;35;20;3";importText($("csvText").value)};
+$("csvFile").onchange=async e=>{const f=e.target.files[0];if(f)importText(await f.text());e.target.value=""};
+$("addQuestion").onclick=()=>{questions.push({question:"",answers:["","","",""],correct:0});render();saveLocal()};
+$("exportCsv").onclick=()=>{
+  const rows=[["Question","Answer 1","Answer 2","Answer 3","Answer 4","Correct answer"]];
+  questions.forEach(q=>rows.push([q.question,...q.answers,q.correct+1]));
+  const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";")).join("\r\n");
+  download("classroom-quiz.csv","\uFEFF"+csv,"text/csv;charset=utf-8");
+};
+$("downloadJson").onclick=()=>download("classroom-quiz.json",JSON.stringify({format:"classroom-quiz-v1",questions},null,2),"application/json");
+$("jsonFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.questions))throw Error();questions=normaliseQuestions(data.questions);render();saveLocal();showStatus("Saved quiz opened successfully.","success")}catch(err){showStatus("That file doesn't look like a saved quiz from this prototype.","error")}e.target.value=""};
+$("resetQuiz").onclick=()=>{if(confirm("Clear all questions from this quiz?")){questions=[];render();saveLocal();showStatus("Quiz cleared.","success")}};
+setDeliveryMode(false);
+try{const saved=localStorage.getItem("classroomQuizPrototype");if(saved){questions=normaliseQuestions(JSON.parse(saved));render();$("savedStatus").textContent="Restored from this device"}}catch(e){}
+
+// --- ArUco MIP 36h12 scanner ---
+let liveIndex=-1, liveScores={}, answeredThisQuestion=new Set(), scannedTeams=new Set(), pendingScan=null, stream=null, scanLoop=false, quizFinished=false;
+const TEAM_IDS=Array.from({length:8},(_,i)=>`T${i+1}`);
+const video=$('video'), canvas=$('scanCanvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
+let arucoDetector=null, stableCandidate=null, stableCount=0, lastScanAt=0;
+try { if (window.AR && AR.Detector) arucoDetector=new AR.Detector({dictionaryName:'ARUCO_MIP_36h12',maxHammingDistance:5}); } catch(e) {}
+function playMessage(t,kind='notice'){const e=$('playStatus');e.textContent=t;e.className='notice '+(kind==='error'?'error':kind==='success'?'success':'')}
+function showLiveQuestion(){
+ const q=questions[liveIndex];$('playQuestion').classList.remove('hidden');
+ $('playQuestion').classList.add('live-question');
+ $('playQuestion').innerHTML=`<div class="qnum">QUESTION ${liveIndex+1} OF ${questions.length}</div><h3>${escapeHtml(q.question)}</h3><div class="live-options">${q.answers.map((a,i)=>`<div class="live-option"><strong>${'ABCD'[i]}.</strong><span>${escapeHtml(a)}</span></div>`).join('')}</div>`;
+ $('nextQuestion').disabled=liveIndex>=questions.length-1;
+ $('finishQuiz').disabled=false;
+ answeredThisQuestion=new Set();pendingScan=null;stableCandidate=null;stableCount=0;$('confirmScan').disabled=true;$('rescan').disabled=true;$('scanResult').textContent='Ready to scan';
+}
+function escapeHtml(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderScores(){ const teams=TEAM_IDS.filter(id=>scannedTeams.has(id)); $('scoreboard').innerHTML=teams.length?teams.map(id=>`<div class="score"><span>${id}</span><strong>${liveScores[id]||0}</strong><small>points</small></div>`).join(''):'<div class="muted">No teams scanned yet.</div>'; }
+function renderScorePopup(){
+ const teams=TEAM_IDS.filter(id=>scannedTeams.has(id));
+ $('scorePopupBoard').innerHTML=teams.length?teams.map(id=>`<div class="score"><span>${id}</span><strong>${liveScores[id]||0}</strong><small>points</small></div>`).join(''):'<div class="muted">No teams have confirmed an answer yet.</div>';
+}
+$('showScores').onclick=()=>{renderScorePopup();$('scorePopup').classList.remove('hidden')};
+$('scorePopupClose').onclick=()=>{$('scorePopup').classList.add('hidden')};
+$('scorePopup').onclick=e=>{if(e.target===$('scorePopup'))$('scorePopup').classList.add('hidden')};
+function setDeliveryMode(active){
+ ['importSection','editSection','fileSection','homeScreen','optionsSection'].forEach(id=>$(id).classList.toggle('hidden',true));
+ $('playPanel').classList.toggle('delivery-mode',active);
+ $('startQuiz').classList.toggle('hidden',active);
+ $('showScores').disabled=!active;
+ $('playInstructions').textContent=active
+  ? 'Delivery mode: questions are read-only. Scan a team card, check the detected answer, then confirm it.'
+  : 'Start the quiz, then scan one team card at a time. The ArUco marker identifies the team and its rotation indicates the answer. Each team can score once per question.';
+}
+$('startQuiz').onclick=()=>{
+ if(!questions.length){playMessage('Import at least one question first.','error');return}
+ quizFinished=false;liveIndex=0;liveScores=Object.fromEntries(TEAM_IDS.map(x=>[x,0]));scannedTeams=new Set();renderScores();renderScorePopup();$('scorePopup').classList.add('hidden');setDeliveryMode(true);showLiveQuestion();
+ $('finalResults').classList.add('hidden');$('startQuiz').disabled=true;$('finishQuiz').disabled=false;
+ $('startCamera').disabled=false;playMessage('Quiz started. Start the camera when ready.','success');
+};
+$('nextQuestion').onclick=()=>{if(quizFinished||liveIndex<0||liveIndex>=questions.length-1)return;liveIndex++;showLiveQuestion();playMessage('Next question. Previously answered teams are unlocked.','success')};
+function stopCameraStream(){
+ scanLoop=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
+ $('stopCamera').disabled=true;$('startCamera').disabled=quizFinished||liveIndex<0;
+}
+function finishQuiz(){
+ if(liveIndex<0||quizFinished)return;
+ quizFinished=true;stopCameraStream();pendingScan=null;stableCandidate=null;stableCount=0;
+ $('confirmScan').disabled=true;$('rescan').disabled=true;$('nextQuestion').disabled=true;$('finishQuiz').disabled=true;
+ $('startCamera').disabled=true;$('startQuiz').disabled=true;
+ const ranked=TEAM_IDS.filter(id=>scannedTeams.has(id)).map(id=>({id,score:liveScores[id]||0})).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+ const highest=ranked.length?ranked[0].score:0;const leaders=ranked.filter(x=>x.score===highest);
+ let message='';
+ if(!ranked.length)message='No team cards were scanned, so there is no result to display.';
+ else if(highest===0)message='No points scored — no winner this time.';
+ else if(leaders.length===1)message=`Winner: ${leaders[0].id} with ${highest} point${highest===1?'':'s'}!`;
+ else message=`It's a tie! ${leaders.map(x=>x.id).join(' and ')} share the lead with ${highest} points each.`;
+ $('winnerMessage').textContent=message;
+ $('finalScoreboard').innerHTML=ranked.length?ranked.map(x=>`<div class="score ${highest>0&&x.score===highest?'top-score':''}"><span>${x.id}</span><strong>${x.score}</strong><small>point${x.score===1?'':'s'}</small></div>`).join(''):'<div class="muted">No participating teams.</div>';
+ $('finalResults').classList.remove('hidden');playMessage('Quiz finished. Final scores are shown below.','success');
+}
+$('finishQuiz').onclick=finishQuiz;
+$('newQuiz').onclick=()=>{
+ stopCameraStream();quizFinished=false;liveIndex=-1;liveScores=Object.fromEntries(TEAM_IDS.map(id=>[id,0]));scannedTeams=new Set();renderScores();pendingScan=null;answeredThisQuestion=new Set();stableCandidate=null;stableCount=0;
+ $('finalResults').classList.add('hidden');$('playQuestion').classList.add('hidden');$('scorePopup').classList.add('hidden');setDeliveryMode(false);$('startQuiz').classList.remove('hidden');$('startQuiz').disabled=false;$('nextQuestion').disabled=true;$('finishQuiz').disabled=true;$('startCamera').disabled=true;$('confirmScan').disabled=true;$('rescan').disabled=true;
+ $('scanResult').textContent='Ready to scan';playMessage('Ready to set up a new quiz. Your questions have been kept.');
+};
+$('startCamera').onclick=async()=>{
+ if(!arucoDetector){playMessage('ArUco detector library did not load. Check the internet connection and reload this page.','error');return}
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  video.srcObject=stream;await video.play();$('stopCamera').disabled=false;$('startCamera').disabled=true;scanLoop=true;scanFrame();playMessage('Camera running. Show the marker side of one card.','success');
+ }catch(e){playMessage('Could not start camera: '+e.message+'. Check camera permission and use the localhost address.','error')}
+};
+$('stopCamera').onclick=()=>{stopCameraStream();playMessage('Camera stopped.')};
+$('rescan').onclick=()=>{pendingScan=null;stableCandidate=null;stableCount=0;$('confirmScan').disabled=true;$('rescan').disabled=true;$('scanResult').textContent='Ready to scan'};
+$('confirmScan').onclick=()=>{
+ if(!pendingScan)return;const {team,answer}=pendingScan;
+ if(answeredThisQuestion.has(team)){playMessage(`${team} has already answered this question.`,'error');return}
+ const correct=questions[liveIndex].correct===answer;
+ scannedTeams.add(team);
+ if(correct)liveScores[team]=(liveScores[team]||0)+1;
+ answeredThisQuestion.add(team);renderScores();renderScorePopup();
+ $('scanResult').textContent=`Team ${team} · Option ${'ABCD'[answer]} · ${correct?'+1 point':'0 points'}`;
+ $('confirmScan').disabled=true;$('rescan').disabled=false;pendingScan=null;
+ playMessage(`${team}'s answer registered. ${correct?'One point awarded.':'No point awarded.'}`,'success');
+};
+function markerRotation(marker){
+ // js-aruco2 returns corners normalised to the marker's decoded top-left.
+ // The top edge vector therefore gives the marker's physical rotation in the camera image.
+ const a=marker.corners[0], b=marker.corners[1];
+ let deg=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+ if(deg<0)deg+=360;
+ return deg;
+}
+function rotationToAnswer(deg){
+ // Provisional mapping: upright marker = A; 90/180/270-degree rotations = B/C/D.
+ // The printed two-sided card must be calibrated against the student-facing arrows.
+ return Math.round(deg/90)%4;
+}
+async function scanFrame(){
+ if(!scanLoop)return;
+ if(video.readyState>=2){
+  const w=video.videoWidth,h=video.videoHeight;
+  if(w&&h){canvas.width=Math.min(w,720);canvas.height=Math.round(h*canvas.width/w);ctx.drawImage(video,0,0,canvas.width,canvas.height);
+   try{
+    const imageData=ctx.getImageData(0,0,canvas.width,canvas.height);
+    const markers=arucoDetector.detect(imageData);
+    if(markers.length){
+     // Only one card should be presented at a time; choose the largest detected marker.
+     const marker=markers.map(m=>({m,area:Math.abs((m.corners[0].x*m.corners[1].y-m.corners[1].x*m.corners[0].y)+(m.corners[1].x*m.corners[2].y-m.corners[2].x*m.corners[1].y)+(m.corners[2].x*m.corners[3].y-m.corners[3].x*m.corners[2].y)+(m.corners[3].x*m.corners[0].y-m.corners[0].x*m.corners[3].y))})).sort((a,b)=>b.area-a.area)[0].m;
+     const teamNum=Number(marker.id)+1;
+     if(teamNum>=1&&teamNum<=8){
+      const team=`T${teamNum}`,deg=markerRotation(marker),answer=rotationToAnswer(deg),key=`${team}:${answer}`;
+      if(key===stableCandidate)stableCount++;else{stableCandidate=key;stableCount=1}
+      if(answeredThisQuestion.has(team)){$('scanResult').textContent=`${team} has already answered this question.`;$('confirmScan').disabled=true;$('rescan').disabled=false}
+      else if(stableCount>=3&&Date.now()-lastScanAt>900){
+       pendingScan={team,answer};lastScanAt=Date.now();
+       $('scanResult').textContent=`Team ${team}  ·  Option ${'ABCD'[answer]}`;
+       $('confirmScan').disabled=false;$('rescan').disabled=false;
+      } else if(!pendingScan){$('scanResult').textContent=`Scanning ${team}…`}
+     } else {$('scanResult').textContent=`Unassigned marker ID ${marker.id}.`;$('confirmScan').disabled=true}
+    } else {stableCandidate=null;stableCount=0}
+   }catch(e){$('scanResult').textContent='Marker processing error: '+e.message}
+  }
+ }
+ if(scanLoop)requestAnimationFrame(scanFrame);
+}
+
+
+// ===== Turnado navigation (inside the application script) =====
+(function(){
+ const hide=id=>$(id).classList.add('hidden');
+ const show=id=>$(id).classList.remove('hidden');
+ function stopAndReset(){
+   hide('headerHomeButton');
+   try{stopCameraStream()}catch(e){}
+   try{setDeliveryMode(false)}catch(e){}
+   if(stream){try{stream.getTracks().forEach(t=>t.stop())}catch(e){} stream=null}
+   scanLoop=false;video.srcObject=null;
+   quizFinished=false;liveIndex=-1;pendingScan=null;stableCandidate=null;stableCount=0;
+   answeredThisQuestion=new Set();scannedTeams=new Set();
+   liveScores=Object.fromEntries(TEAM_IDS.map(id=>[id,0]));
+   ['scorePopup','finalResults','playQuestion','playPanel','editSection','importSection','fileSection','optionsSection','quizChoiceDialog'].forEach(hide);
+   show('homeScreen');
+   $('startQuiz').disabled=false;$('nextQuestion').disabled=true;$('finishQuiz').disabled=true;
+   $('startCamera').disabled=true;$('stopCamera').disabled=true;$('confirmScan').disabled=true;$('rescan').disabled=true;
+   renderScores();renderScorePopup();
+ }
+ function showEditor(){
+   hide('headerHomeButton');
+   ['homeScreen','optionsSection','importSection','playPanel','fileSection'].forEach(hide);show('editSection');
+ }
+ function showOptions(){
+   hide('headerHomeButton');
+   ['homeScreen','importSection','editSection','playPanel','fileSection'].forEach(hide);show('optionsSection');
+ }
+ function startDelivery(){
+   if(!questions.length){alert('Please load a quiz or add at least one question first.');return}
+   show('headerHomeButton');
+   ['homeScreen','optionsSection','importSection','editSection','fileSection'].forEach(hide);
+   show('playPanel');$('startQuiz').classList.remove('hidden');$('startQuiz').disabled=false;$('startQuiz').click();
+ }
+ function askEditOrPlay(){
+   show('quizChoiceDialog');
+ }
+ $('quizChoiceEdit').addEventListener('click',()=>{hide('quizChoiceDialog');showEditor()});
+ $('quizChoicePlay').addEventListener('click',()=>{hide('quizChoiceDialog');startDelivery()});
+ $('loadQuizButton').addEventListener('click',()=>$('homeFile').click());
+ $('homeFile').addEventListener('change',async e=>{
+   const f=e.target.files&&e.target.files[0];if(!f)return;
+   try{
+     const content=await f.text();
+     if(/\.json$/i.test(f.name)){
+       const data=JSON.parse(content);if(!Array.isArray(data.questions))throw Error('Missing questions');
+       questions=normaliseQuestions(data.questions);$('quizName').value=data.name||f.name.replace(/\.json$/i,'');render();saveLocal();
+     }else{
+       $('quizName').value=f.name.replace(/\.csv$/i,'')||'Loaded quiz';$('csvText').value=content;importText(content);
+     }
+     if(questions.length)askEditOrPlay();else alert('No questions were found in that file.');
+   }catch(err){console.error(err);alert('Could not load this quiz file. Please check that it is a valid Turnado CSV or JSON file.')}
+   e.target.value='';
+ });
+ $('loadSampleButton').addEventListener('click',()=>{
+   $('quizName').value='Sample quiz';
+   const sample='1;What is the capital of France?;London;Paris;Madrid;Rome;20;2\n2;Which word is a verb?;Quickly;Beautiful;Run;Blue;15;3\n3;What is 5 x 6?;11;25;30;35;20;3';
+   $('csvText').value=sample;importText(sample);if(questions.length)askEditOrPlay();
+ });
+ $('newQuizButton').addEventListener('click',()=>{
+   stopAndReset();questions=[];$('quizName').value='My quiz';render();saveLocal();showEditor();
+ });
+ $('optionsButton').addEventListener('click',showOptions);
+ $('optionsHomeButton').addEventListener('click',stopAndReset);
+ $('headerHomeButton').addEventListener('click',stopAndReset);
+ document.querySelectorAll('.home-nav').forEach(btn=>btn.addEventListener('click',stopAndReset));
+ $('playFromEditor').addEventListener('click',startDelivery);
+ $('savePreset').addEventListener('click',()=>{
+   const name=$('quizName').value.trim()||'My quiz';
+   if(!questions.length){alert('Add at least one question before saving.');return}
+   let presets=[];try{presets=JSON.parse(localStorage.getItem('turnadoPresets')||'[]')}catch(e){}
+   const idx=presets.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
+   const item={name,questions:JSON.parse(JSON.stringify(questions))};
+   if(idx>=0)presets[idx]=item;else presets.push(item);
+   localStorage.setItem('turnadoPresets',JSON.stringify(presets));alert('Quiz saved on this device.');
+ });
+ $('soundToggle').checked=localStorage.getItem('turnadoSoundEffects')!=='off';
+ $('soundToggle').addEventListener('change',e=>localStorage.setItem('turnadoSoundEffects',e.target.checked?'on':'off'));
+ ['optionsSection','importSection','editSection','playPanel','fileSection','quizChoiceDialog','headerHomeButton'].forEach(hide);show('homeScreen');
+})();
+
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./service-worker.js").catch(function (err) {
+      console.warn("Turnado offline support could not be registered:", err);
+    });
+  });
+}
+</script>
+
+</body></html>
