@@ -117,10 +117,11 @@ footer{max-width:1050px;margin:0 auto;padding:0 16px 30px;color:#64748b;font-siz
   <div class="home-actions">
     <div class="home-action"><button id="loadQuizButton" type="button">IMPORT QUIZ</button><em>imports a CSV or JSON file</em></div>
     <div class="home-action"><button class="secondary" id="myQuizzesButton" type="button">MY QUIZZES</button><em>play quizzes previously saved</em></div>
-    <div class="home-action"><button id="newQuizButton" type="button">CREATE NEW QUIZ</button><em>create a new quiz manually</em></div>\n    <div class="home-action"><button class="secondary" id="teamCardsButton" type="button">TEAM CARDS</button><em>download and print the double-sided answer cards</em></div>
+    <div class="home-action"><button id="newQuizButton" type="button">CREATE NEW QUIZ</button><em>create a new quiz manually</em></div>
+    <div class="home-action"><button class="secondary" id="teamCardsButton" type="button">TEAM CARDS</button><em>download and print the double-sided answer cards</em></div>
   </div>
   <div class="home-secondary"><button class="secondary" id="optionsButton" type="button">OPTIONS</button></div>
-  <div class="app-version" aria-label="Application version">Version 0.6</div>
+  <div class="app-version" aria-label="Application version">Version 0.8</div>
   <input id="homeFile" type="file" accept=".csv,.json,text/csv,application/json" class="hidden">
 </section>
 <section class="panel hidden" id="teamCardsSection">
@@ -272,7 +273,7 @@ footer{max-width:1050px;margin:0 auto;padding:0 16px 30px;color:#64748b;font-siz
 </div>
 
 </main>
-<footer>Experimental ArUco scanner. The detector library is currently loaded from jsDelivr, so an internet connection is needed for this test version. The eventual offline build will bundle the library locally.</footer>Experimental ArUco scanner. The detector library is currently loaded from jsDelivr, so an internet connection is needed for this test version. The eventual offline build will bundle the library locally.</footer>
+
 <script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/cv.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/js-aruco2@2.0.0/src/aruco.js"></script>
 <script>
@@ -565,7 +566,7 @@ async function scanFrame(){
    quizFinished=false;liveIndex=-1;pendingScan=null;stableCandidate=null;stableCount=0;
    answeredThisQuestion=new Set();scannedTeams=new Set();
    liveScores=Object.fromEntries(TEAM_IDS.map(id=>[id,0]));
-   ['scorePopup','finalResults','savedQuizDialog','playQuestion','playPanel','editSection','importSection','fileSection','optionsSection','myQuizzesSection','quizChoiceDialog'].forEach(hide);
+   ['scorePopup','finalResults','savedQuizDialog','playQuestion','playPanel','editSection','importSection','fileSection','optionsSection','myQuizzesSection','teamCardsSection','quizChoiceDialog'].forEach(hide);
    show('homeScreen');
    $('startQuiz').disabled=false;$('nextQuestion').disabled=true;$('finishQuiz').disabled=true;
    $('startCamera').disabled=true;$('stopCamera').disabled=true;$('confirmScan').disabled=true;
@@ -573,7 +574,7 @@ async function scanFrame(){
  }
  function showEditor(){
    hide('headerHomeButton');
-   ['homeScreen','optionsSection','myQuizzesSection','importSection','playPanel','fileSection'].forEach(hide);show('editSection');
+   ['homeScreen','optionsSection','myQuizzesSection','teamCardsSection','importSection','playPanel','fileSection'].forEach(hide);show('editSection');
  }
  function showOptions(){
    hide('headerHomeButton');
@@ -582,7 +583,7 @@ async function scanFrame(){
  function startDelivery(){
    if(!questions.length){alert('Please load a quiz or add at least one question first.');return}
    show('headerHomeButton');
-   ['homeScreen','optionsSection','myQuizzesSection','importSection','editSection','fileSection'].forEach(hide);
+   ['homeScreen','optionsSection','myQuizzesSection','teamCardsSection','importSection','editSection','fileSection'].forEach(hide);
    show('playPanel');$('startQuiz').classList.remove('hidden');$('startQuiz').disabled=false;$('startQuiz').click();
  }
  function readPresets(){try{const p=JSON.parse(localStorage.getItem('turnadoPresets')||'[]');return Array.isArray(p)?p:[]}catch(e){return []}}
@@ -602,7 +603,8 @@ async function scanFrame(){
      actions.append(play,edit,del);row.append(info,actions);list.append(row);
    });
  }
- function showMyQuizzes(){stopAndReset();hide('homeScreen');hide('optionsSection');hide('teamCardsSection');show('myQuizzesSection');renderMyQuizzes();}\nfunction showTeamCards(){stopAndReset();['homeScreen','optionsSection','myQuizzesSection','importSection','editSection','playPanel','fileSection'].forEach(hide);show('teamCardsSection');}
+ function showMyQuizzes(){stopAndReset();hide('homeScreen');hide('optionsSection');hide('teamCardsSection');show('myQuizzesSection');renderMyQuizzes();}
+  function showTeamCards(){stopAndReset();['homeScreen','optionsSection','myQuizzesSection','importSection','editSection','playPanel','fileSection'].forEach(hide);show('teamCardsSection');}
  function loadPreset(index,mode){
    const preset=readPresets()[index];if(!preset||!Array.isArray(preset.questions)){alert('This saved quiz could not be opened.');return;}
    questions=normaliseQuestions(preset.questions);$('quizName').value=preset.name||'My quiz';render();
@@ -641,7 +643,9 @@ async function scanFrame(){
  $('newQuizButton').addEventListener('click',()=>{
    stopAndReset();questions=[];$('quizName').value='My quiz';render();saveLocal();showEditor();
  });
- $('optionsButton').addEventListener('click',showOptions);\n $('teamCardsButton').addEventListener('click',showTeamCards);\n $('teamCardsHomeButton').addEventListener('click',stopAndReset);
+ $('optionsButton').addEventListener('click',showOptions);
+  $('teamCardsButton').addEventListener('click',showTeamCards);
+  $('teamCardsHomeButton').addEventListener('click',stopAndReset);
  $('myQuizzesButton').addEventListener('click',showMyQuizzes);
  $('myQuizzesHomeButton').addEventListener('click',stopAndReset);
  $('optionsHomeButton').addEventListener('click',stopAndReset);
