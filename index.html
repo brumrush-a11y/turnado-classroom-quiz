@@ -87,6 +87,9 @@ footer{max-width:1050px;margin:0 auto;padding:0 16px 30px;color:#64748b;font-siz
 .app-home{text-align:center;padding:26px 18px}
 .app-logo{font-size:clamp(2rem,7vw,3rem);font-weight:800;margin:12px 0 30px}
 .home-actions{display:grid;gap:12px;max-width:420px;margin:0 auto}
+.home-action{display:flex;flex-direction:column;gap:4px;align-items:center}
+.home-action button{width:100%}.home-action em{font-size:.82rem;color:#64748b;font-weight:400}
+.quiz-list{display:grid;gap:10px;margin-top:14px}.saved-quiz{border:1px solid #dbe2ed;border-radius:10px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.saved-quiz-title{font-weight:700}.saved-quiz-actions{display:flex;gap:7px;flex-wrap:wrap}
 .home-actions button{min-height:54px;font-size:1.05rem}
 .home-secondary{margin-top:22px}
 .app-version{margin-top:30px;color:#64748b;font-size:.78rem;font-weight:650;letter-spacing:.04em}
@@ -104,16 +107,20 @@ footer{max-width:1050px;margin:0 auto;padding:0 16px 30px;color:#64748b;font-siz
 </head>
 <body>
 <header class="app-topbar"><h1>🌀Turnado!🌀</h1><button id="headerHomeButton" class="secondary hidden" type="button">HOME</button></header>
+<audio id="soundCamera" preload="auto" src="sounds/camera-shutter.mp3"></audio>
+<audio id="soundCorrect" preload="auto" src="sounds/scan-acknowledged.mp3"></audio>
+<audio id="soundPlay" preload="auto" src="sounds/tornado-play.mp3"></audio>
+<audio id="soundFinish" preload="auto" src="sounds/finish-siren.mp3"></audio>
 <main>
 <section class="panel app-home" id="homeScreen">
   <div class="app-logo">🌀Turnado!🌀</div>
   <div class="home-actions">
-    <button id="loadQuizButton" type="button">LOAD QUIZ</button>
-    <button class="secondary" id="loadSampleButton" type="button">LOAD SAMPLE</button>
-    <button id="newQuizButton" type="button">NEW QUIZ</button>
+    <div class="home-action"><button id="loadQuizButton" type="button">IMPORT QUIZ</button><em>imports a CSV or JSON file</em></div>
+    <div class="home-action"><button class="secondary" id="myQuizzesButton" type="button">MY QUIZZES</button><em>play quizzes previously saved</em></div>
+    <div class="home-action"><button id="newQuizButton" type="button">CREATE NEW QUIZ</button><em>create a new quiz manually</em></div>
   </div>
   <div class="home-secondary"><button class="secondary" id="optionsButton" type="button">OPTIONS</button></div>
-  <div class="app-version" aria-label="Application version">Version 0.4</div>
+  <div class="app-version" aria-label="Application version">Version 0.5</div>
   <input id="homeFile" type="file" accept=".csv,.json,text/csv,application/json" class="hidden">
 </section>
 <section class="panel hidden" id="optionsSection">
@@ -126,6 +133,12 @@ footer{max-width:1050px;margin:0 auto;padding:0 16px 30px;color:#64748b;font-siz
       <input id="soundToggle" type="checkbox" checked style="width:20px;height:20px"> On
     </label>
   </div>
+</section>
+<section class="panel hidden" id="myQuizzesSection">
+  <div class="row" style="justify-content:space-between;align-items:center"><h2>MY QUIZZES</h2><button class="secondary" id="myQuizzesHomeButton" type="button">HOME</button></div>
+  <p class="muted">Quizzes saved in this browser on this device.</p>
+  <div id="myQuizzesList" class="quiz-list"></div>
+  <div id="myQuizzesEmpty" class="notice hidden">You haven't saved any quizzes on this device yet.</div>
 </section>
 <section class="panel hidden" id="importSection">
   <div class="row" style="justify-content:space-between;align-items:center"><h2>Import a quiz</h2><button class="secondary home-nav" type="button">HOME</button></div>
@@ -234,6 +247,11 @@ footer{max-width:1050px;margin:0 auto;padding:0 16px 30px;color:#64748b;font-siz
 const $ = id => document.getElementById(id);
 let questions = [];
 let saveTimer;
+function playEffect(id){
+  if(localStorage.getItem('turnadoSoundEffects')==='off') return;
+  const audio=$(id); if(!audio) return;
+  try{audio.pause();audio.currentTime=0;const p=audio.play();if(p&&typeof p.catch==='function')p.catch(()=>{});}catch(e){}
+}
 
 function parseCSV(text, delimiter) {
   const rows=[]; let row=[], cell="", quoted=false;
@@ -407,7 +425,7 @@ function setDeliveryMode(active){
 }
 $('startQuiz').onclick=()=>{
  if(!questions.length){playMessage('Import at least one question first.','error');return}
- quizFinished=false;liveIndex=0;liveScores=Object.fromEntries(TEAM_IDS.map(x=>[x,0]));scannedTeams=new Set();renderScores();renderScorePopup();$('scorePopup').classList.add('hidden');setDeliveryMode(true);showLiveQuestion();
+ playEffect('soundPlay');quizFinished=false;liveIndex=0;liveScores=Object.fromEntries(TEAM_IDS.map(x=>[x,0]));scannedTeams=new Set();renderScores();renderScorePopup();$('scorePopup').classList.add('hidden');setDeliveryMode(true);showLiveQuestion();
  $('finalResults').classList.add('hidden');$('startQuiz').disabled=true;$('finishQuiz').disabled=false;
  $('startCamera').disabled=false;playMessage('Quiz started. Start the camera when ready.','success');
 };
@@ -418,6 +436,7 @@ function stopCameraStream(){
 }
 function finishQuiz(){
  if(liveIndex<0||quizFinished)return;
+ playEffect('soundFinish');
  quizFinished=true;stopCameraStream();pendingScan=null;stableCandidate=null;stableCount=0;
  $('confirmScan').disabled=true;$('rescan').disabled=true;$('nextQuestion').disabled=true;$('finishQuiz').disabled=true;
  $('startCamera').disabled=true;$('startQuiz').disabled=true;
@@ -442,7 +461,7 @@ $('startCamera').onclick=async()=>{
  if(!arucoDetector){playMessage('ArUco detector library did not load. Check the internet connection and reload this page.','error');return}
  try{
   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-  video.srcObject=stream;await video.play();$('stopCamera').disabled=false;$('startCamera').disabled=true;scanLoop=true;scanFrame();playMessage('Camera running. Show the marker side of one card.','success');
+  video.srcObject=stream;await video.play();playEffect('soundCamera');$('stopCamera').disabled=false;$('startCamera').disabled=true;scanLoop=true;scanFrame();playMessage('Camera running. Show the marker side of one card.','success');
  }catch(e){playMessage('Could not start camera: '+e.message+'. Check camera permission and use the localhost address.','error')}
 };
 $('stopCamera').onclick=()=>{stopCameraStream();playMessage('Camera stopped.')};
@@ -488,7 +507,7 @@ async function scanFrame(){
       if(key===stableCandidate)stableCount++;else{stableCandidate=key;stableCount=1}
       if(answeredThisQuestion.has(team)){$('scanResult').textContent=`${team} has already answered this question.`;$('confirmScan').disabled=true;$('rescan').disabled=false}
       else if(stableCount>=3&&Date.now()-lastScanAt>900){
-       pendingScan={team,answer};lastScanAt=Date.now();
+       pendingScan={team,answer};lastScanAt=Date.now();playEffect('soundCorrect');
        $('scanResult').textContent=`Team ${team}  ·  Option ${'ABCD'[answer]}`;
        $('confirmScan').disabled=false;$('rescan').disabled=false;
       } else if(!pendingScan){$('scanResult').textContent=`Scanning ${team}…`}
@@ -514,7 +533,7 @@ async function scanFrame(){
    quizFinished=false;liveIndex=-1;pendingScan=null;stableCandidate=null;stableCount=0;
    answeredThisQuestion=new Set();scannedTeams=new Set();
    liveScores=Object.fromEntries(TEAM_IDS.map(id=>[id,0]));
-   ['scorePopup','finalResults','playQuestion','playPanel','editSection','importSection','fileSection','optionsSection','quizChoiceDialog'].forEach(hide);
+   ['scorePopup','finalResults','playQuestion','playPanel','editSection','importSection','fileSection','optionsSection','myQuizzesSection','quizChoiceDialog'].forEach(hide);
    show('homeScreen');
    $('startQuiz').disabled=false;$('nextQuestion').disabled=true;$('finishQuiz').disabled=true;
    $('startCamera').disabled=true;$('stopCamera').disabled=true;$('confirmScan').disabled=true;$('rescan').disabled=true;
@@ -522,23 +541,50 @@ async function scanFrame(){
  }
  function showEditor(){
    hide('headerHomeButton');
-   ['homeScreen','optionsSection','importSection','playPanel','fileSection'].forEach(hide);show('editSection');
+   ['homeScreen','optionsSection','myQuizzesSection','importSection','playPanel','fileSection'].forEach(hide);show('editSection');
  }
  function showOptions(){
    hide('headerHomeButton');
-   ['homeScreen','importSection','editSection','playPanel','fileSection'].forEach(hide);show('optionsSection');
+   ['homeScreen','myQuizzesSection','importSection','editSection','playPanel','fileSection'].forEach(hide);show('optionsSection');
  }
  function startDelivery(){
    if(!questions.length){alert('Please load a quiz or add at least one question first.');return}
    show('headerHomeButton');
-   ['homeScreen','optionsSection','importSection','editSection','fileSection'].forEach(hide);
+   ['homeScreen','optionsSection','myQuizzesSection','importSection','editSection','fileSection'].forEach(hide);
    show('playPanel');$('startQuiz').classList.remove('hidden');$('startQuiz').disabled=false;$('startQuiz').click();
+ }
+ function readPresets(){try{const p=JSON.parse(localStorage.getItem('turnadoPresets')||'[]');return Array.isArray(p)?p:[]}catch(e){return []}}
+ function renderMyQuizzes(){
+   const list=$('myQuizzesList');list.innerHTML='';const presets=readPresets();
+   $('myQuizzesEmpty').classList.toggle('hidden',presets.length>0);
+   presets.forEach((preset,index)=>{
+     const row=document.createElement('div');row.className='saved-quiz';
+     const info=document.createElement('div');
+     const title=document.createElement('div');title.className='saved-quiz-title';title.textContent=preset.name||'Untitled quiz';
+     const count=document.createElement('div');count.className='muted small';count.textContent=`${Array.isArray(preset.questions)?preset.questions.length:0} questions`;
+     info.append(title,count);
+     const actions=document.createElement('div');actions.className='saved-quiz-actions';
+     const play=document.createElement('button');play.textContent='PLAY';play.onclick=()=>loadPreset(index,'play');
+     const edit=document.createElement('button');edit.className='secondary';edit.textContent='EDIT';edit.onclick=()=>loadPreset(index,'edit');
+     const del=document.createElement('button');del.className='danger';del.textContent='DELETE';del.onclick=()=>{if(confirm(`Delete “${preset.name||'Untitled quiz'}”?`)){const fresh=readPresets();fresh.splice(index,1);localStorage.setItem('turnadoPresets',JSON.stringify(fresh));renderMyQuizzes();}};
+     actions.append(play,edit,del);row.append(info,actions);list.append(row);
+   });
+ }
+ function showMyQuizzes(){stopAndReset();hide('homeScreen');hide('optionsSection');show('myQuizzesSection');renderMyQuizzes();}
+ function loadPreset(index,mode){
+   const preset=readPresets()[index];if(!preset||!Array.isArray(preset.questions)){alert('This saved quiz could not be opened.');return;}
+   questions=normaliseQuestions(preset.questions);$('quizName').value=preset.name||'My quiz';render();
+   hide('myQuizzesSection');if(mode==='edit')showEditor();else startDelivery();
  }
  function askEditOrPlay(){
    show('quizChoiceDialog');
  }
  $('quizChoiceEdit').addEventListener('click',()=>{hide('quizChoiceDialog');showEditor()});
  $('quizChoicePlay').addEventListener('click',()=>{hide('quizChoiceDialog');startDelivery()});
+ function loadSampleQuiz(){
+   const sample='1;What is the capital of France?;London;Paris;Madrid;Rome;20;2\n2;Which word is a verb?;Quickly;Beautiful;Run;Blue;15;3\n3;What is 5 x 6?;11;25;30;35;20;3';
+   $('quizName').value='Sample quiz';$('csvText').value=sample;importText(sample);
+ }
  $('loadQuizButton').addEventListener('click',()=>$('homeFile').click());
  $('homeFile').addEventListener('change',async e=>{
    const f=e.target.files&&e.target.files[0];if(!f)return;
@@ -554,15 +600,12 @@ async function scanFrame(){
    }catch(err){console.error(err);alert('Could not load this quiz file. Please check that it is a valid Turnado CSV or JSON file.')}
    e.target.value='';
  });
- $('loadSampleButton').addEventListener('click',()=>{
-   $('quizName').value='Sample quiz';
-   const sample='1;What is the capital of France?;London;Paris;Madrid;Rome;20;2\n2;Which word is a verb?;Quickly;Beautiful;Run;Blue;15;3\n3;What is 5 x 6?;11;25;30;35;20;3';
-   $('csvText').value=sample;importText(sample);if(questions.length)askEditOrPlay();
- });
  $('newQuizButton').addEventListener('click',()=>{
    stopAndReset();questions=[];$('quizName').value='My quiz';render();saveLocal();showEditor();
  });
  $('optionsButton').addEventListener('click',showOptions);
+ $('myQuizzesButton').addEventListener('click',showMyQuizzes);
+ $('myQuizzesHomeButton').addEventListener('click',stopAndReset);
  $('optionsHomeButton').addEventListener('click',stopAndReset);
  $('headerHomeButton').addEventListener('click',stopAndReset);
  document.querySelectorAll('.home-nav').forEach(btn=>btn.addEventListener('click',stopAndReset));
