@@ -1,4 +1,4 @@
-const CACHE_NAME = "turnado-v0.5";
+const CACHE_NAME = "turnado-v0.6-r1";
 const APP_SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icons/turnado-192.png", "./icons/turnado-512.png", "./icons/turnado-maskable-512.png",
