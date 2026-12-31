@@ -15,3 +15,6 @@ Saved quizzes and working quiz data remain in local browser storage on the devic
 The original three-question sample quiz remains available from the Import Quiz screen. Six optional demo quiz rounds (CSV and JSON) are supplied separately in Turnado_v0.6_Demo_Quizzes.zip.
 
 The ArUco detector scripts still load from jsDelivr; offline camera scanning is not guaranteed by this release.
+
+TEAM CARDS
+Open TEAM CARDS from the home screen. Print pages 1-2 for four teams, or all four pages for up to eight teams. Print double-sided at 100% / Actual Size, flipping on the long edge. Check alignment before laminating.

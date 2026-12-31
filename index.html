@@ -113,15 +113,37 @@ footer{max-width:1050px;margin:0 auto;padding:0 16px 30px;color:#64748b;font-siz
 <audio id="soundFinish" preload="auto" src="sounds/finish-siren.mp3"></audio>
 <main>
 <section class="panel app-home" id="homeScreen">
-  <div class="app-logo">🌀Turnado!🌀</div>
+  <div class="app-logo"><img src="icons/turnado-logo.png" alt="Turnado!" style="display:block;width:min(78%,360px);height:auto;max-height:150px;object-fit:contain;margin:0 auto"></div>
   <div class="home-actions">
     <div class="home-action"><button id="loadQuizButton" type="button">IMPORT QUIZ</button><em>imports a CSV or JSON file</em></div>
     <div class="home-action"><button class="secondary" id="myQuizzesButton" type="button">MY QUIZZES</button><em>play quizzes previously saved</em></div>
-    <div class="home-action"><button id="newQuizButton" type="button">CREATE NEW QUIZ</button><em>create a new quiz manually</em></div>
+    <div class="home-action"><button id="newQuizButton" type="button">CREATE NEW QUIZ</button><em>create a new quiz manually</em></div>\n    <div class="home-action"><button class="secondary" id="teamCardsButton" type="button">TEAM CARDS</button><em>download and print the double-sided answer cards</em></div>
   </div>
   <div class="home-secondary"><button class="secondary" id="optionsButton" type="button">OPTIONS</button></div>
   <div class="app-version" aria-label="Application version">Version 0.6</div>
   <input id="homeFile" type="file" accept=".csv,.json,text/csv,application/json" class="hidden">
+</section>
+<section class="panel hidden" id="teamCardsSection">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h2>TEAM CARDS</h2><button class="secondary" id="teamCardsHomeButton" type="button">HOME</button>
+  </div>
+  <div style="text-align:center;margin:8px 0 16px">
+    <img src="icons/turnado-logo.png" alt="Turnado!" style="width:min(72%,320px);height:auto;max-height:120px;object-fit:contain">
+  </div>
+  <h3>Print your team answer cards</h3>
+  <p class="muted">Each team uses one double-sided card. The arrows face the students; the ArUco marker faces the teacher's camera.</p>
+  <div class="notice">
+    <strong>Using four teams?</strong> Print pages 1–2 only (one double-sided sheet).<br>
+    <strong>Using up to eight teams?</strong> Print all four pages (two double-sided sheets).
+  </div>
+  <ol>
+    <li>Print at <strong>100% / Actual Size</strong> — do not select “Fit to page”.</li>
+    <li>Print double-sided, flipping on the <strong>long edge</strong>. Check alignment before laminating.</li>
+    <li>Cut out the four cards on each sheet and laminate if desired.</li>
+    <li>Give students the arrow side. Keep the marker side facing the teacher's camera.</li>
+  </ol>
+  <p class="muted">The second sheet adds teams T5–T8. Card dimensions are the same as the original four-card sheet.</p>
+  <a class="button" href="team-cards.pdf" download="Turnado_Team_Cards_T1-T8.pdf" style="display:block;text-align:center;text-decoration:none;padding:13px 16px;border-radius:10px;background:#102a56;color:white;font-weight:700">DOWNLOAD PRINTABLE CARDS (PDF)</a>
 </section>
 <section class="panel hidden" id="optionsSection">
   <div class="row" style="justify-content:space-between;align-items:center">
@@ -555,7 +577,7 @@ async function scanFrame(){
  }
  function showOptions(){
    hide('headerHomeButton');
-   ['homeScreen','myQuizzesSection','importSection','editSection','playPanel','fileSection'].forEach(hide);show('optionsSection');
+   ['homeScreen','myQuizzesSection','teamCardsSection','importSection','editSection','playPanel','fileSection'].forEach(hide);show('optionsSection');
  }
  function startDelivery(){
    if(!questions.length){alert('Please load a quiz or add at least one question first.');return}
@@ -580,7 +602,7 @@ async function scanFrame(){
      actions.append(play,edit,del);row.append(info,actions);list.append(row);
    });
  }
- function showMyQuizzes(){stopAndReset();hide('homeScreen');hide('optionsSection');show('myQuizzesSection');renderMyQuizzes();}
+ function showMyQuizzes(){stopAndReset();hide('homeScreen');hide('optionsSection');hide('teamCardsSection');show('myQuizzesSection');renderMyQuizzes();}\nfunction showTeamCards(){stopAndReset();['homeScreen','optionsSection','myQuizzesSection','importSection','editSection','playPanel','fileSection'].forEach(hide);show('teamCardsSection');}
  function loadPreset(index,mode){
    const preset=readPresets()[index];if(!preset||!Array.isArray(preset.questions)){alert('This saved quiz could not be opened.');return;}
    questions=normaliseQuestions(preset.questions);$('quizName').value=preset.name||'My quiz';render();
@@ -619,7 +641,7 @@ async function scanFrame(){
  $('newQuizButton').addEventListener('click',()=>{
    stopAndReset();questions=[];$('quizName').value='My quiz';render();saveLocal();showEditor();
  });
- $('optionsButton').addEventListener('click',showOptions);
+ $('optionsButton').addEventListener('click',showOptions);\n $('teamCardsButton').addEventListener('click',showTeamCards);\n $('teamCardsHomeButton').addEventListener('click',stopAndReset);
  $('myQuizzesButton').addEventListener('click',showMyQuizzes);
  $('myQuizzesHomeButton').addEventListener('click',stopAndReset);
  $('optionsHomeButton').addEventListener('click',stopAndReset);
